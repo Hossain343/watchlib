@@ -3,6 +3,7 @@ package com.raspi.watch.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -275,10 +279,24 @@ fun GlassSearchBar(
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(percent = 50)
 
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    // On a watch the IME does not always come up by itself when a field gains focus, so it
+    // is requested explicitly. Without this, tapping the glass bar could leave you with a
+    // focused field and no keyboard.
+    LaunchedEffect(focused) {
+        if (focused) keyboard?.show()
+    }
+
+    Box(
+        modifier = modifier
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { focusRequester.requestFocus() })
+            },
+        contentAlignment = Alignment.Center,
+    ) {
 
         if (glass) {
             // mint halo
