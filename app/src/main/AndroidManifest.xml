@@ -7,7 +7,7 @@
         android:required="true" />
 
     <application
-        android:name=".RaspiApp"
+        android:name=".RaspiApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"

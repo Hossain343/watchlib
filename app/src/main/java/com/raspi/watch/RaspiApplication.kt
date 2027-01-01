@@ -9,4 +9,4 @@ import android.app.Application
  * position live in a private SharedPreferences file. Keeping the Application empty is what
  * makes the app start instantly on a watch.
  */
-class RaspiApp : Application()
+class RaspiApplication : Application()

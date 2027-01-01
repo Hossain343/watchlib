@@ -518,7 +518,7 @@ private fun DrawScope.drawReaderSurface(
         }
     }
 
-    // 3) soft fades into the bezel
+    // 3) soft fades into the bezel at both ends of the band
     val fade = frame.bandHeight * 0.05f
     val background = RaspiColors.background(settings.backgroundLevel)
     drawBandFade(background, top = true, y = bandTop, height = fade)
