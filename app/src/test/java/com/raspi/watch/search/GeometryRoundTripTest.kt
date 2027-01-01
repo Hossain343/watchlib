@@ -34,18 +34,31 @@ class GeometryRoundTripTest {
 
     @Test
     fun savingAndRestoringIsLossless() {
-        // every scroll position that can actually be produced in normal reading
+        // Every scroll position that can be produced in normal reading must come back.
+        // The anchor stores whole pixels (ReadingPosition.lineOffsetPx is an Int), so one
+        // pixel of quantisation is the only permitted difference — invisible on a 2x panel.
         var scroll = 0f
         while (scroll <= maxScroll) {
             val (index, px) = anchorAt(scroll)
             val restored = scrollFor(index, px)
             assertEquals(
-                "scroll $scroll must round-trip exactly",
+                "scroll $scroll must round-trip within 1 px",
                 scroll,
                 restored,
-                0.01f,
+                1.0f,
             )
             scroll += 7.3f
+        }
+    }
+
+    @Test
+    fun wholePixelPositionsRoundTripExactly() {
+        var scroll = 0f
+        while (scroll <= maxScroll) {
+            val (index, px) = anchorAt(scroll)
+            val restored = scrollFor(index, px)
+            assertEquals("scroll $scroll must be exact at whole pixels", scroll, restored, 0.001f)
+            scroll += 1f
         }
     }
 
