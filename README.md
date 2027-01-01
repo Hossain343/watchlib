@@ -11,6 +11,8 @@ The app is **fully offline**. The text lives in `assets/book.txt`, the personali
 private `SharedPreferences` file. There is no `INTERNET` permission in the manifest and no
 network code anywhere.
 
+![رسپی logo](docs/logo-512.png)
+
 ---
 
 ## What the watch screen looks like
