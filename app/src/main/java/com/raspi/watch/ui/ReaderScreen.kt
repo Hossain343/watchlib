@@ -255,46 +255,46 @@ fun ReaderScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(RaspiColors.background(settings.backgroundLevel)),
+            .background(RaspiColors.background(settings.backgroundLevel))
+            .focusRequester(rotaryFocus)
+            .focusable()
+            .onRotaryScrollEvent { event ->
+                val delta = event.verticalScrollPixels * rotaryScale
+                if (delta != 0f) {
+                    scroll = (scroll + delta).coerceIn(
+                        scrollLo(query.isNotBlank()),
+                        scrollHi(query.isNotBlank()),
+                    )
+                    if (delta < 0f) {
+                        // rotating back = looking upward → bring the bar back
+                        revealAccum = if (settings.autoHideSearchBar) {
+                            revealAccum - delta
+                        } else {
+                            0f
+                        }
+                        hideAccum = 0f
+                        if (revealAccum > revealThreshold * 2f) {
+                            barVisible = true
+                            revealAccum = 0f
+                        }
+                    } else {
+                        revealAccum = 0f
+                        if (settings.autoHideSearchBar) {
+                            hideAccum += delta
+                            if (hideAccum > hideThreshold * 2f && barVisible) {
+                                barVisible = false
+                                hideAccum = 0f
+                            }
+                        }
+                    }
+                }
+                true
+            },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .focusRequester(rotaryFocus)
-                .focusable()
-                .onRotaryScrollEvent { event ->
-                    val delta = event.verticalScrollPixels * rotaryScale
-                    if (delta != 0f) {
-                        scroll = (scroll + delta).coerceIn(
-                            scrollLo(query.isNotBlank()),
-                            scrollHi(query.isNotBlank()),
-                        )
-                        if (delta < 0f) {
-                            // rotating back = looking upward → bring the bar back
-                            revealAccum = if (settings.autoHideSearchBar) {
-                                revealAccum - delta
-                            } else {
-                                0f
-                            }
-                            hideAccum = 0f
-                            if (revealAccum > revealThreshold * 2f) {
-                                barVisible = true
-                                revealAccum = 0f
-                            }
-                        } else {
-                            revealAccum = 0f
-                            if (settings.autoHideSearchBar) {
-                                hideAccum += delta
-                                if (hideAccum > hideThreshold * 2f && barVisible) {
-                                    barVisible = false
-                                    hideAccum = 0f
-                                }
-                            }
-                        }
-                    }
-                    true
-                }
                 .pointerInput(geometry, settings) {
                     val slop = viewConfiguration.touchSlop
                     var lastTapUpAt = 0L
