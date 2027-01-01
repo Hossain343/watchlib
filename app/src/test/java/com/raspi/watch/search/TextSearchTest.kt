@@ -29,6 +29,13 @@ class TextSearchTest {
     }
 
     @Test
+    fun searchFindsTheFirstOccurrenceAtTheTopOfTheText() {
+        val hits = TextSearch.findMatches(sample, "پاسخ")
+        assertTrue(hits.isNotEmpty())
+        assertEquals(sample.indexOf("پاسخ"), hits.first().start)
+    }
+
+    @Test
     fun matchesAreOrderedTopDown() {
         val hits = TextSearch.findMatches(sample, "نیکی")
         assertTrue(hits.size >= 3)
@@ -83,6 +90,13 @@ class TextSearchTest {
         assertEquals(2, hits.size)
         assertTrue(hits.first().isLineStart)
         assertFalse(hits.last().isLineStart)
+    }
+
+    @Test
+    fun zwnjAndSpaceAreEquivalent() {
+        val text = "انسان نباید تنبلی و گوشه‌نشینی را پیشه کند"
+        assertEquals(1, TextSearch.findMatches(text, "گوشه‌نشینی").size)
+        assertEquals(1, TextSearch.findMatches(text, "گوشه نشینی").size)
     }
 
     @Test

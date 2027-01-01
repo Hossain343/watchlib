@@ -45,15 +45,8 @@ object TextSearch {
         val out = StringBuilder(text.length)
         val map = IntArray(text.length)
         var n = 0
-        var prevSpace = true
         for (i in text.indices) {
             val ch = PersianNormalizer.map(text[i]) ?: continue
-            if (ch == ' ') {
-                if (prevSpace) continue
-                prevSpace = true
-            } else {
-                prevSpace = false
-            }
             out.append(ch)
             map[n] = i
             n++
@@ -84,6 +77,8 @@ object TextSearch {
             while (j < need.size && hay[i + j] == need[j]) j++
             if (j == need.size) {
                 val start = doc.originalIndex[i]
+                // (the folded text keeps '\n', and queries never contain one, so a hit
+                //  can never span two paragraphs)
                 val end = doc.originalIndex[i + need.size - 1] + 1
                 val line = lineIndexOf(lineStarts, start)
                 val lineStart = lineStarts[line]
