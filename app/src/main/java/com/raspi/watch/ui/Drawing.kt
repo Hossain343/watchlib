@@ -21,19 +21,13 @@ import com.raspi.watch.ui.theme.RaspiColors
 /**
  * Search-highlight alphas. Deliberately pale: on a watch the eye reads shape and rhythm
  * first, and a saturated block of colour fights the text instead of guiding the glance.
- * The focused hit is a touch stronger and gets a rounded marker stroke behind it, so
- * «where am I?» is answered without looking directly at the screen.
+ * Every hit gets a pale wash; the focused one gets a rounded marker stroke behind the
+ * glyphs plus bold ink, so «where am I?» is answered without looking directly at the screen.
  */
 private fun softAlpha(settings: AppSettings): Float = when (settings.highlightStrength) {
     0 -> 0.11f
     1 -> 0.19f
     else -> 0.28f
-}
-
-private fun strongAlpha(settings: AppSettings): Float = when (settings.highlightStrength) {
-    0 -> 0.28f
-    1 -> 0.42f
-    else -> 0.56f
 }
 
 /**
@@ -52,7 +46,6 @@ fun paragraphWithHits(
     if (hits.isEmpty()) return AnnotatedString(blockText)
 
     val soft = softAlpha(settings)
-    val strong = strongAlpha(settings)
 
     return buildAnnotatedString {
         var cursor = 0
@@ -64,8 +57,10 @@ fun paragraphWithHits(
             val isFocused = focused != null && focused.start == m.start
             withStyle(
                 SpanStyle(
+                    // The focused hit gets its rounded marker stroke painted behind the
+                    // glyphs by drawReaderSurface, so it only needs ink + weight here.
                     background = if (isFocused) {
-                        RaspiColors.FocusedHighlight.copy(alpha = strong)
+                        Color.Transparent
                     } else {
                         RaspiColors.Highlight.copy(alpha = soft)
                     },

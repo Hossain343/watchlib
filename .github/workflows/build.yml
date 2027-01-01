@@ -86,13 +86,15 @@ jobs:
           echo "font binaries in APK: ${FONTS}"
           [ "${FONTS}" -ge 4 ] \
             || { echo "::error::expected 4 bundled Vazirmatn fonts, found ${FONTS}"; exit 1; }
-          unzip -l "${APK}" | grep -qi 'res/mipmap.*ic_launcher' \
-            || { echo "::error::the app icon is missing from the APK"; exit 1; }
-
           BT=$(ls "${ANDROID_HOME}/build-tools" | sort -V | tail -n 1)
           "${ANDROID_HOME}/build-tools/${BT}/aapt2" dump badging "${APK}" > badging.txt
           grep -qi "uses-feature.*android.hardware.type.watch" badging.txt \
             || { echo "::error::the APK does not declare the watch feature"; exit 1; }
+          # AGP renames resources in release, so ask aapt2 for the resolved icon
+          grep -qi "^application-icon" badging.txt \
+            || { echo "::error::the app icon is missing from the APK"; exit 1; }
+          grep -qi "^application-label" badging.txt \
+            || { echo "::error::the app label is missing from the APK"; exit 1; }
 
           # Publish the facts so the build is verifiable from the API without the raw log.
           {
@@ -103,6 +105,8 @@ jobs:
             echo "- assets/book.txt sha256: \`$(sha256sum <(unzip -p "${APK}" assets/book.txt) | cut -d' ' -f1)\`"
             echo "- package: \`$(grep -m1 "^package:" badging.txt | tr -d '\r')\`"
             echo "- launchable: \`$(grep -m1 "^launchable-activity:" badging.txt | tr -d '\r')\`"
+            echo "- label: \`$(grep -m1 "^application-label:" badging.txt | tr -d '\r')\`"
+            echo "- watch feature: \`$(grep -m1 "android.hardware.type.watch" badging.txt | tr -d '\r')\`"
             echo ""
             echo "Font binaries in APK:"
             echo '```'
