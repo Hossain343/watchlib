@@ -26,7 +26,7 @@ data class AppSettings(
     val highlightStrength: Int = 1,
     /** Thin vertical progress track on the right edge. */
     val showProgressTrack: Boolean = true,
-    /** Lines moved per rotary notch / swipe step (1…4). */
+    /** Multiplier applied to the rotating bezel / crown (1…4). */
     val scrollStep: Int = 1,
     /** Hide the search bar while scrolling down. */
     val autoHideSearchBar: Boolean = true,

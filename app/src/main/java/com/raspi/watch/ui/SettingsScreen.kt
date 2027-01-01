@@ -2,6 +2,7 @@ package com.raspi.watch.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -210,6 +211,13 @@ private fun SettingsPageBehaviour(
             onSelect = { value -> update { it.copy(scrollSensitivity = value + 1) } },
         )
         Spacer(Modifier.height(3.dp))
+        Chooser(
+            label = "گام چرخش",
+            options = listOf("۱", "۲", "۳", "۴"),
+            selected = settings.scrollStep - 1,
+            onSelect = { value -> update { it.copy(scrollStep = value + 1) } },
+        )
+        Spacer(Modifier.height(3.dp))
         Toggle("تم کاغذی گرم", settings.warmTint) { value ->
             update { it.copy(warmTint = value) }
         }
@@ -227,6 +235,15 @@ private fun SettingsPageBehaviour(
         }
         Toggle("نمایش ساعت و باتری", settings.showStatusBar) { value ->
             update { it.copy(showStatusBar = value) }
+        }
+        Toggle("نمایش نوار پیشرفت", settings.showProgressTrack) { value ->
+            update { it.copy(showProgressTrack = value) }
+        }
+        Toggle("عنوان درس‌ها رنگی", settings.accentHeadings) { value ->
+            update { it.copy(accentHeadings = value) }
+        }
+        Toggle("دو ضربه = ابتدای متن", settings.doubleTapJumpsToTop) { value ->
+            update { it.copy(doubleTapJumpsToTop = value) }
         }
         Spacer(Modifier.height(3.dp))
         ActionRow("بازگشت به ابتدای متن") {
@@ -340,7 +357,10 @@ private fun Chooser(
             ),
         )
         Spacer(Modifier.height(3.dp))
-        Row(horizontalArrangement = Arrangement.Center) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        ) {
             options.forEachIndexed { index, option ->
                 val active = index == selected
                 Box(
