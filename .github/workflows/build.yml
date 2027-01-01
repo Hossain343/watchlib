@@ -56,8 +56,8 @@ jobs:
           set +e
           for f in gradle-test.log gradle-release.log; do
             [ -f "$f" ] || continue
-            grep -nE "^e: |error:|FAILURE:|Execution failed|Caused by|What went wrong|> Task .* FAILED" "$f" \
-              | head -n 25 | while IFS= read -r line; do
+            grep -nE "^e: |error:|FAILURE:|Execution failed|Caused by|What went wrong|> Task .* FAILED|Could not|Cannot|requires|Requires|minCompileSdk|Dependency|variant" "$f" \
+              | head -n 40 | while IFS= read -r line; do
                   clean=$(printf '%s' "$line" | tr -d '%' | tr '\n' ' ' | cut -c1-900)
                   echo "::error title=${f}::${clean}"
                 done
