@@ -44,6 +44,21 @@ jobs:
         run: ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee gradle-test.log
         shell: bash
 
+      - name: Report failing tests
+        if: failure()
+        run: |
+          set +e
+          python3 - <<'PY_EOF'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              for case in ET.parse(path).iter("testcase"):
+                  for bad in list(case.iter("failure")) + list(case.iter("error")):
+                      msg = (bad.get("message") or "").replace("%", "")[:500]
+                      name = (case.get("classname", "") + "." + case.get("name", "")).replace("%", "")
+                      print(f"::error title=TEST {name}::{msg}")
+          PY_EOF
+          exit 0
+
       - name: Assemble release
         run: ./gradlew assembleRelease --stacktrace 2>&1 | tee gradle-release.log
         shell: bash
