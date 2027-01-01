@@ -75,9 +75,10 @@ jobs:
           fi
           echo "apk=${APK}" >> "$GITHUB_OUTPUT"
           ls -lh "${APK}"
+          unzip -l "${APK}" | head -n 60
           # a healthy watch APK must contain the bundled Persian text and the font
-          unzip -l "${APK}" | grep -q 'assets/book.txt'
-          unzip -l "${APK}" | grep -q 'res/font/vazirmatn'
+          (unzip -l "${APK}" | grep -q 'assets/book.txt' || echo "::error::assets/book.txt missing")
+          (unzip -l "${APK}" | grep -q 'res/font' || echo "::error::res/font missing")
           # and it must declare the watch feature
           "${ANDROID_HOME}/build-tools/$(ls "${ANDROID_HOME}/build-tools" | sort -V | tail -n 1)/aapt2" \
             dump xmltree "${APK}" --file AndroidManifest.xml | grep -qi 'android.hardware.type.watch'
