@@ -41,10 +41,28 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee gradle-test.log
+        shell: bash
 
       - name: Assemble release
-        run: ./gradlew assembleRelease --stacktrace
+        run: ./gradlew assembleRelease --stacktrace 2>&1 | tee gradle-release.log
+        shell: bash
+
+      # The sandbox that maintains this repo cannot read raw Actions logs, so the diagnostic
+      # lines are republished as check-run annotations (served by api.github.com).
+      - name: Publish diagnostics
+        if: failure()
+        run: |
+          set +e
+          for f in gradle-test.log gradle-release.log; do
+            [ -f "$f" ] || continue
+            grep -nE "^e: |error:|FAILURE:|Execution failed|Caused by|What went wrong|> Task .* FAILED" "$f" \
+              | head -n 25 | while IFS= read -r line; do
+                  clean=$(printf '%s' "$line" | tr -d '%' | tr '\n' ' ' | cut -c1-900)
+                  echo "::error title=${f}::${clean}"
+                done
+          done
+          exit 0
 
       - name: Verify the APK
         id: verify
