@@ -80,8 +80,12 @@ jobs:
           unzip -p "${APK}" assets/book.txt | sha256sum | tee asset.sha
           grep -q '4c1ab7175bbcefedf8887b39881dbca2a480ad8f55d487d80230c627da9fc7a9' asset.sha \
             || { echo "::error::assets/book.txt differs from the source text"; exit 1; }
-          unzip -l "${APK}" | grep -q 'res/font/vazirmatn' \
-            || { echo "::error::the Persian font is missing from the APK"; exit 1; }
+          # AGP shortens resource paths in release builds, so count the font binaries
+          # rather than matching their file names: all four Vazirmatn weights must ship.
+          FONTS=$(unzip -l "${APK}" | grep -ci '\.ttf$' || true)
+          echo "font binaries in APK: ${FONTS}"
+          [ "${FONTS}" -ge 4 ] \
+            || { echo "::error::expected 4 bundled Vazirmatn fonts, found ${FONTS}"; exit 1; }
           unzip -l "${APK}" | grep -qi 'res/mipmap.*ic_launcher' \
             || { echo "::error::the app icon is missing from the APK"; exit 1; }
 
@@ -100,9 +104,9 @@ jobs:
             echo "- package: \`$(grep -m1 "^package:" badging.txt | tr -d '\r')\`"
             echo "- launchable: \`$(grep -m1 "^launchable-activity:" badging.txt | tr -d '\r')\`"
             echo ""
-            echo "Fonts in APK:"
+            echo "Font binaries in APK:"
             echo '```'
-            unzip -l "${APK}" | grep 'res/font' || true
+            unzip -l "${APK}" | grep -i '\.ttf$' || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
