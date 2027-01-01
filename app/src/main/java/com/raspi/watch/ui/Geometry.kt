@@ -73,10 +73,14 @@ class DocGeometry(
     }
 
     /**
-     * How far past the document edges the reader may scroll so that even the very first or
-     * very last line can be placed in the exact middle of the glass while searching.
+     * How far past the document edges the reader may scroll while searching.
+     *
+     * It has to be a full band, not half: centring the *first* line means pushing it down
+     * by half a band from the top, which needs exactly that much travel above scroll 0 (and
+     * symmetrically below the last line). The padding only exists while a query is active —
+     * normal reading stays strictly inside the document.
      */
-    val overscrollPx: Float get() = bandHeightPx / 2f
+    val overscrollPx: Float get() = bandHeightPx
 
     /** Scroll offset that puts [lineIndex] exactly in the vertical middle of the band. */
     fun offsetToCenter(lineIndex: Int, allowOverscroll: Boolean = false): Float {

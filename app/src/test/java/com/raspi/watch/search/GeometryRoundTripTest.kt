@@ -75,7 +75,8 @@ class GeometryRoundTripTest {
     @Test
     fun firstAndLastLineCanStillBeCentredWithOverscroll() {
         val bandCenter = (bandTop + bandBottom) / 2f
-        val overscroll = bandHeight / 2f
+        // mirrors DocGeometry.overscrollPx: a full band of travel, both directions
+        val overscroll = bandHeight
 
         val first = (lineHeight / 2f - bandCenter).coerceIn(-overscroll, maxScroll + overscroll)
         assertEquals(bandCenter, (lineHeight / 2f) - first, 0.01f)
