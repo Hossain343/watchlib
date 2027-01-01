@@ -127,12 +127,11 @@ fun ReaderScreen(
     // ------------------------------------------------------------------- reading position
     var scroll by remember(document, geometry) {
         mutableFloatStateOf(
-            geometry.findLine(initialPosition.blockIndex, initialPosition.lineInBlock)
-                ?.let { line ->
-                    (line.top - frame.bandTop - initialPosition.lineOffsetPx)
-                        .coerceIn(0f, maxScroll)
-                }
-                ?: 0f
+            geometry.scrollForAnchor(
+                blockIndex = initialPosition.blockIndex,
+                lineInBlock = initialPosition.lineInBlock,
+                pxIntoLine = initialPosition.lineOffsetPx,
+            ) ?: 0f
         )
     }
     val latestOnPositionChange by rememberUpdatedState(onPositionChange)
@@ -183,9 +182,14 @@ fun ReaderScreen(
         }
     }
 
-    // Once the finger lifts, snap to the nearest line start.
+    // Once a drag ends, snap to the nearest line start. This must not run on first
+    // composition: that would destroy the pixel-exact position restored from disk.
+    var wasDragging by remember { mutableStateOf(false) }
     LaunchedEffect(dragging) {
-        if (!dragging) {
+        if (dragging) {
+            wasDragging = true
+        } else if (wasDragging) {
+            wasDragging = false
             val snapped = geometry.snapTarget(scroll).coerceIn(0f, maxScroll)
             if (snapped != scroll) scroll = snapped
         }

@@ -97,12 +97,24 @@ class DocGeometry(
         return (nearest.top - bandTopPx).coerceIn(0f, maxScrollPx)
     }
 
-    /** The persistent anchor: the topmost visible line plus the pixels scrolled into it. */
+    /**
+     * The persistent anchor: the topmost visible line plus the number of pixels of that
+     * line that are already scrolled *above* the band.
+     *
+     * It is the exact inverse of [scrollForAnchor], so saving and restoring round-trips
+     * without drift across sessions.
+     */
     fun anchorAt(scroll: Float): Pair<LineAnchor?, Int> {
         if (lines.isEmpty()) return null to 0
         val docY = scroll + bandTopPx
         val line = lines[lineIndexAt(docY)]
-        return line to (docY - line.top).toInt()
+        return line to (line.top - docY).toInt()
+    }
+
+    /** Inverse of [anchorAt]: the scroll offset that restores a saved anchor exactly. */
+    fun scrollForAnchor(blockIndex: Int, lineInBlock: Int, pxIntoLine: Int): Float? {
+        val line = findLine(blockIndex, lineInBlock) ?: return null
+        return (line.top - bandTopPx - pxIntoLine).coerceIn(0f, maxScrollPx)
     }
 }
 
