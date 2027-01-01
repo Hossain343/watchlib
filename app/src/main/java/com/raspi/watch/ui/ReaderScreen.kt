@@ -88,9 +88,14 @@ fun ReaderScreen(
 
     val blocks = remember(document) { BlockDocument.split(document) }
 
-    // A Wear OS app fills the whole 450 px face of the Classic.
-    val frame = remember(density.density, density.fontScale) {
-        ReaderFrame(density, 450f * density.density / 2f)
+    // The reading frame follows the real display: 450 px on the Galaxy Watch 6 Classic,
+    // and it degrades gracefully on any other round Wear OS device.
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val screenPx = with(density) {
+        minOf(configuration.screenWidthDp, configuration.screenHeightDp).dp.toPx()
+    }
+    val frame = remember(screenPx, density.density, density.fontScale) {
+        ReaderFrame(density, screenPx)
     }
 
     val bodyStyle = remember(settings, frame) { readingStyle(settings) }

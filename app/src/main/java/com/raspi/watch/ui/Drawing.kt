@@ -13,6 +13,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.raspi.watch.data.AppSettings
 import com.raspi.watch.search.SearchMatch
 import com.raspi.watch.ui.theme.RaspiColors
@@ -61,8 +62,7 @@ fun paragraphWithHits(
             if (to <= from) continue
             if (from > cursor) append(blockText.substring(cursor, from))
             val isFocused = focused != null && focused.start == m.start
-            append(
-                blockText.substring(from, to),
+            withStyle(
                 SpanStyle(
                     background = if (isFocused) {
                         RaspiColors.FocusedHighlight.copy(alpha = strong)
@@ -71,8 +71,10 @@ fun paragraphWithHits(
                     },
                     color = if (isFocused) Color(0xFF06211C) else Color.Unspecified,
                     fontWeight = if (isFocused) FontWeight.Bold else null,
-                ),
-            )
+                )
+            ) {
+                append(blockText.substring(from, to))
+            }
             cursor = to
         }
         if (cursor < blockText.length) append(blockText.substring(cursor))
