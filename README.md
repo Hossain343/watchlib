@@ -45,6 +45,10 @@ network code anywhere.
 * **The page fades into the bezel** at the top and bottom of the band, so a line entering the
   glass never looks chopped off.
 
+![layout reference](docs/ui-mockup.png)
+
+*A proportion diagram of the reading screen (band, column, glass bar, progress arc).*
+
 ## The feature contract (what was asked, and how it is implemented)
 
 | Requirement | Implementation |
