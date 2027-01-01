@@ -1,0 +1,147 @@
+name: Watch build
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: watch-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Unit tests + release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # The ubuntu-latest image already ships the Android SDK, so no download is needed.
+      - name: Show the preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
+          ls "${ANDROID_HOME}/platforms" || true
+          ls "${ANDROID_HOME}/build-tools" || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make the wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee gradle-test.log
+        shell: bash
+
+      - name: Report failing tests
+        if: failure()
+        run: |
+          set +e
+          python3 - <<'PY_EOF'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              for case in ET.parse(path).iter("testcase"):
+                  for bad in list(case.iter("failure")) + list(case.iter("error")):
+                      msg = (bad.get("message") or "").replace("%", "")[:500]
+                      name = (case.get("classname", "") + "." + case.get("name", "")).replace("%", "")
+                      print(f"::error title=TEST {name}::{msg}")
+          PY_EOF
+          exit 0
+
+      - name: Assemble release
+        run: ./gradlew assembleRelease --stacktrace 2>&1 | tee gradle-release.log
+        shell: bash
+
+      # The sandbox that maintains this repo cannot read raw Actions logs, so the diagnostic
+      # lines are republished as check-run annotations (served by api.github.com).
+      - name: Publish diagnostics
+        if: failure()
+        run: |
+          set +e
+          for f in gradle-test.log gradle-release.log; do
+            [ -f "$f" ] || continue
+            grep -nE "^e: |error:|FAILURE:|Execution failed|Caused by|What went wrong|> Task .* FAILED|Could not|Cannot|requires|Requires|minCompileSdk|Dependency|variant" "$f" \
+              | head -n 40 | while IFS= read -r line; do
+                  clean=$(printf '%s' "$line" | tr -d '%' | tr '\n' ' ' | cut -c1-900)
+                  echo "::error title=${f}::${clean}"
+                done
+          done
+          exit 0
+
+      - name: Verify the APK
+        id: verify
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          if [ -z "${APK}" ]; then
+            echo "::error::No release APK was produced"
+            exit 1
+          fi
+          echo "apk=${APK}" >> "$GITHUB_OUTPUT"
+
+          # A watch APK is healthy when the manifest declares the watch feature, the
+          # Persian text asset is byte-identical to the source, and the font shipped.
+          unzip -p "${APK}" assets/book.txt | sha256sum | tee asset.sha
+          grep -q '4c1ab7175bbcefedf8887b39881dbca2a480ad8f55d487d80230c627da9fc7a9' asset.sha \
+            || { echo "::error::assets/book.txt differs from the source text"; exit 1; }
+          # AGP shortens resource paths in release builds, so count the font binaries
+          # rather than matching their file names: all four Vazirmatn weights must ship.
+          FONTS=$(unzip -l "${APK}" | grep -ci '\.ttf$' || true)
+          echo "font binaries in APK: ${FONTS}"
+          [ "${FONTS}" -ge 4 ] \
+            || { echo "::error::expected 4 bundled Vazirmatn fonts, found ${FONTS}"; exit 1; }
+          BT=$(ls "${ANDROID_HOME}/build-tools" | sort -V | tail -n 1)
+          "${ANDROID_HOME}/build-tools/${BT}/aapt2" dump badging "${APK}" > badging.txt
+          grep -qi "uses-feature.*android.hardware.type.watch" badging.txt \
+            || { echo "::error::the APK does not declare the watch feature"; exit 1; }
+          # AGP renames resources in release, so ask aapt2 for the resolved icon
+          grep -qi "^application-icon" badging.txt \
+            || { echo "::error::the app icon is missing from the APK"; exit 1; }
+          grep -qi "^application-label" badging.txt \
+            || { echo "::error::the app label is missing from the APK"; exit 1; }
+
+          # Publish the facts so the build is verifiable from the API without the raw log.
+          {
+            echo "### raspi watch build"
+            echo ""
+            echo "- APK: \`$(basename "${APK}")\` ($(stat -c%s "${APK}") bytes)"
+            echo "- sha256 APK: \`$(sha256sum "${APK}" | cut -d' ' -f1)\`"
+            echo "- assets/book.txt sha256: \`$(sha256sum <(unzip -p "${APK}" assets/book.txt) | cut -d' ' -f1)\`"
+            echo "- package: \`$(grep -m1 "^package:" badging.txt | tr -d '\r')\`"
+            echo "- launchable: \`$(grep -m1 "^launchable-activity:" badging.txt | tr -d '\r')\`"
+            echo "- label: \`$(grep -m1 "^application-label:" badging.txt | tr -d '\r')\`"
+            echo "- watch feature: \`$(grep -m1 "android.hardware.type.watch" badging.txt | tr -d '\r')\`"
+            echo ""
+            echo "Font binaries in APK:"
+            echo '```'
+            unzip -l "${APK}" | grep -i '\.ttf$' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "APK verified: exact text asset, Persian font, icon and watch feature are present."
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: raspi-watch-release-${{ github.sha }}
+          path: ${{ steps.verify.outputs.apk }}
+          if-no-files-found: error
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report-${{ github.sha }}
+          path: app/build/reports/tests/
+          if-no-files-found: ignore

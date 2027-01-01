@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">رسپی</string>
+    <string name="search_hint">جستجو…</string>
+    <string name="clear_search">لغو جستجو</string>
+    <string name="search_icon">جستجو</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="next_match">نتیجهٔ بعدی</string>
+    <string name="previous_match">نتیجهٔ قبلی</string>
+    <string name="no_matches">چیزی پیدا نشد</string>
+</resources>
