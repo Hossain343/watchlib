@@ -72,29 +72,45 @@ class DocGeometry(
         return ans
     }
 
+    /**
+     * How far past the document edges the reader may scroll so that even the very first or
+     * very last line can be placed in the exact middle of the glass while searching.
+     */
+    val overscrollPx: Float get() = bandHeightPx / 2f
+
     /** Scroll offset that puts [lineIndex] exactly in the vertical middle of the band. */
-    fun offsetToCenter(lineIndex: Int): Float {
+    fun offsetToCenter(lineIndex: Int, allowOverscroll: Boolean = false): Float {
         val line = lines.getOrNull(lineIndex) ?: return 0f
-        return (line.centerY - bandCenterPx).coerceIn(0f, maxScrollPx)
+        val raw = line.centerY - bandCenterPx
+        return if (allowOverscroll) {
+            raw.coerceIn(-overscrollPx, maxScrollPx + overscrollPx)
+        } else {
+            raw.coerceIn(0f, maxScrollPx)
+        }
     }
 
     /** Scroll offset that centres the line holding the character at [charOffset]. */
-    fun offsetForChar(charOffset: Int): Float {
+    fun offsetForChar(charOffset: Int, allowOverscroll: Boolean = false): Float {
         val exact = lines.indexOfFirst { charOffset in it.charStart until it.charEnd }
-        if (exact >= 0) return offsetToCenter(exact)
+        if (exact >= 0) return offsetToCenter(exact, allowOverscroll)
         val next = lines.indexOfFirst { it.charStart >= charOffset }
-        return if (next >= 0) offsetToCenter(next) else maxScrollPx
+        return if (next >= 0) offsetToCenter(next, allowOverscroll) else maxScrollPx
     }
 
     fun findLine(blockIndex: Int, lineInBlock: Int): LineAnchor? =
         lines.firstOrNull { it.blockIndex == blockIndex && it.lineInBlock == lineInBlock }
 
-    /** Nearest line *top*: the snap target after a drag, so pages move line by line. */
-    fun snapTarget(scroll: Float): Float {
-        if (lines.isEmpty()) return 0f
+    /**
+     * Nearest line *top*: the snap target after a drag, so pages move line by line.
+     *
+     * @param min minimum allowed result (the padded overscroll edge while searching)
+     * @param max maximum allowed result
+     */
+    fun snapTarget(scroll: Float, min: Float = 0f, max: Float = maxScrollPx): Float {
+        if (lines.isEmpty()) return min.coerceAtMost(max)
         val docY = scroll + bandTopPx
         val nearest = lines.minByOrNull { kotlin.math.abs(it.top - docY) } ?: lines.first()
-        return (nearest.top - bandTopPx).coerceIn(0f, maxScrollPx)
+        return (nearest.top - bandTopPx).coerceIn(min, max)
     }
 
     /**

@@ -8,10 +8,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class AppSettings(
-    /** Body text size in sp (14…30). */
-    val fontSizeSp: Float = 21f,
+    /** Body text size in sp (14…30). 18 sp gives ~6 lines and ~18 characters per line. */
+    val fontSizeSp: Float = 18f,
     /** Extra line spacing: 1.0 is tight, 1.6 is airy — critical for glanceability. */
-    val lineHeightScale: Float = 1.30f,
+    val lineHeightScale: Float = 1.34f,
     /** 0 = pure black, 1 = deep charcoal, 2 = soft graphite. */
     val backgroundLevel: Int = 0,
     /** Warm paper tint instead of neutral white. */

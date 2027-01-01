@@ -123,6 +123,12 @@ fun ReaderScreen(
         )
     }
     val maxScroll = geometry.maxScrollPx
+    // Searching may centre even the first/last line, so the scroll range is padded by half
+    // a band while a query is active (and only then — normal reading stays strictly bounded).
+    fun scrollLo(queryActive: Boolean): Float =
+        if (queryActive) -geometry.overscrollPx else 0f
+    fun scrollHi(queryActive: Boolean): Float =
+        if (queryActive) maxScroll + geometry.overscrollPx else maxScroll
 
     // ------------------------------------------------------------------- reading position
     var scroll by remember(document, geometry) {
@@ -168,7 +174,7 @@ fun ReaderScreen(
 
     fun jumpToMatch(index: Int) {
         val match = matches.getOrNull(index) ?: return
-        scroll = geometry.offsetForChar(match.start).coerceIn(0f, maxScroll)
+        scroll = geometry.offsetForChar(match.start, allowOverscroll = true)
         if (settings.haptics) {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
@@ -182,6 +188,13 @@ fun ReaderScreen(
         }
     }
 
+    // Clearing the query must not leave the text floating in the padded overscroll area.
+    LaunchedEffect(query) {
+        if (query.isBlank()) {
+            scroll = scroll.coerceIn(0f, maxScroll)
+        }
+    }
+
     // Once a drag ends, snap to the nearest line start. This must not run on first
     // composition: that would destroy the pixel-exact position restored from disk.
     var wasDragging by remember { mutableStateOf(false) }
@@ -190,7 +203,11 @@ fun ReaderScreen(
             wasDragging = true
         } else if (wasDragging) {
             wasDragging = false
-            val snapped = geometry.snapTarget(scroll).coerceIn(0f, maxScroll)
+            val snapped = geometry.snapTarget(
+                scroll = scroll,
+                min = scrollLo(query.isNotBlank()),
+                max = scrollHi(query.isNotBlank()),
+            )
             if (snapped != scroll) scroll = snapped
         }
     }
@@ -249,7 +266,10 @@ fun ReaderScreen(
                 .onRotaryScrollEvent { event ->
                     val delta = event.verticalScrollPixels * rotaryScale
                     if (delta != 0f) {
-                        scroll = (scroll + delta).coerceIn(0f, maxScroll)
+                        scroll = (scroll + delta).coerceIn(
+                            scrollLo(query.isNotBlank()),
+                            scrollHi(query.isNotBlank()),
+                        )
                         if (delta < 0f) {
                             // rotating back = looking upward → bring the bar back
                             revealAccum = if (settings.autoHideSearchBar) {
@@ -332,7 +352,10 @@ fun ReaderScreen(
                             if (isDragging) {
                                 val dy = change.position.y - change.previousPosition.y
                                 // finger up (dy < 0) → reading forward → content moves up
-                                scroll = (scroll - dy).coerceIn(0f, maxScroll)
+                                scroll = (scroll - dy).coerceIn(
+                                    scrollLo(query.isNotBlank()),
+                                    scrollHi(query.isNotBlank()),
+                                )
                                 change.consume()
 
                                 if (settings.autoHideSearchBar) {
@@ -503,7 +526,11 @@ private fun DrawScope.drawReaderSurface(
 
     // 4) reading progress as an arc that follows the round bezel
     if (settings.showProgressTrack) {
-        val progress = if (geometry.maxScrollPx > 0f) scroll / geometry.maxScrollPx else 0f
+        val progress = if (geometry.maxScrollPx > 0f) {
+            (scroll / geometry.maxScrollPx).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
         drawProgressArc(progress = progress, color = RaspiColors.Mint, inset = 1f)
     }
 }
